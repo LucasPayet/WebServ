@@ -6,7 +6,7 @@
 #    By: lupayet <lupayet@student.42.fr>            +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/25 23:52:35 by lupayet           #+#    #+#              #
-#    Updated: 2026/07/25 23:53:48 by lupayet          ###   ########.fr        #
+#    Updated: 2026/07/26 02:47:52 by lupayet          ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -19,7 +19,7 @@ SRC_D = ./src/
 INC = ./inc/
 
 SRC = main.cpp 
-HEADER = 
+HEADER = webserv.hpp
 
 OBJ = $(addprefix $(OBJ_D), $(SRC:.cpp=.o))
 DEPS = $(addprefix $(INC), $(HEADER))
