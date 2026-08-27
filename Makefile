@@ -6,20 +6,22 @@
 #    By: lupayet <lupayet@student.42.fr>            +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/07/25 23:52:35 by lupayet           #+#    #+#              #
-#    Updated: 2026/07/26 02:47:52 by lupayet          ###   ########.fr        #
+#    Updated: 2026/08/27 09:36:52 by lupayet          ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
 NAME = webserv
 
-GG = c++ -Wall -Werror -Wextra -std=c++98
+DEBUG ?= 1
+
+GG = c++ -Wall -Werror -Wextra -std=c++98 -g -DDEBUG=$(DEBUG)
 
 OBJ_D = ./obj/
 SRC_D = ./src/
 INC = ./inc/
 
-SRC = main.cpp 
-HEADER = webserv.hpp
+SRC = main.cpp AAction.cpp Request.cpp Server.cpp Socket.cpp
+HEADER = webserv.hpp AAction.hpp Request.hpp Server.hpp Socket.hpp
 
 OBJ = $(addprefix $(OBJ_D), $(SRC:.cpp=.o))
 DEPS = $(addprefix $(INC), $(HEADER))

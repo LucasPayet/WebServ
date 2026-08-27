@@ -6,29 +6,40 @@
 /*   By: lupayet <lupayet@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/07/26 00:36:24 by lupayet           #+#    #+#             */
-/*   Updated: 2026/07/26 03:13:21 by lupayet          ###   ########.fr       */
+/*   Updated: 2026/08/27 09:33:10 by lupayet          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "webserv.hpp"
+#include "Server.hpp"
 
 int	main()
 {
-	int	sfd;
-	struct sockaddr_in	addr = {};
+	Server	srv;
 
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(80);
-	addr.sin_addr.s_addr =  htonl(INADDR_ANY);
-	sfd = socket(AF_INET, SOCK_STREAM, 0);
-	if (bind(sfd, (struct sockaddr *)&addr, sizeof(addr)))
-		return (std::cerr << "bind ERR" << std::endl, 1);
-	if (listen(sfd, SOMAXCONN))
-		return (std::cerr << "listen ERR" << std::endl, 1);
-	int csfd = accept(sfd, NULL, NULL);
-	std::cout << "OK" << std::endl;
-	std::string res = "<h1>Hello World</h1>";
-	send(csfd, res.c_str(), res.size(), 0);
-	close(sfd);
-	close(csfd);
+	srv.init();
+	while (srv._isRunning)
+	{
+		poll(srv._pollFds.data(), srv._pollFds.size(), -1);
+		for (size_t i = 0; i < srv._pollFds.size(); i++)
+		{
+			if (srv._pollFds[i].revents & POLLIN)
+			{
+				for (size_t j = 0; j < srv._A.size(); j++)
+				{
+					if (srv._pollFds[i].fd == srv._A[j]->getFd())
+					{
+						srv._A[j]->action();
+						if (srv.closeConnection() == srv._pollFds[i].fd)
+						{
+							delete srv._A[j];
+							srv._pollFds.erase(srv._pollFds.begin() + i);
+							srv._A.erase(srv._A.begin() + j);
+							srv._closeConnection = -1;
+						}
+					}
+				}
+			}
+		}
+	}
 }
