@@ -38,14 +38,15 @@ class Server
 		static int		addToPoll(int fd);
 		static void		addToAction(AAction *a);
 		static int		&closeConnection();
-		void	init();
+		static void		quit();
+		int	init();
 		//void	run();
 		//void	stop();
 		//void	reload();
 		static std::vector<pollfd> _pollFds;
 		static std::vector<AAction*> _A;
 		static int		_closeConnection;
-		bool				_isRunning;
+		static bool				_isRunning;
 	private:
 		Server(const Server &cpy);
 		Server	&operator=(const Server &other);

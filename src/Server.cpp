@@ -17,6 +17,7 @@
 std::vector<pollfd> Server::_pollFds;
 std::vector<AAction*> Server::_A;
 int	Server::_closeConnection = 0;
+bool Server::_isRunning = true;
 
 int	Server::newSocket(sa_family_t sFamily, in_port_t sPort, in_addr_t sAddr)
 {
@@ -57,6 +58,7 @@ int	Server::addToPoll(int fd)
 	pollfd	p;
 	p.fd = fd;
 	p.events = POLLIN;
+	p.revents = 0;
 	_pollFds.push_back(p);
 	return (fd);
 }
@@ -71,15 +73,26 @@ int	&Server::closeConnection()
 	return (_closeConnection);
 }
 
-void	Server::init()
+int	Server::init()
 {
 	int	socket80 = newSocket(AF_INET, 80, INADDR_ANY);
+	if (!socket80)
+		return (0);
 	AAction	*action80 = newAction(socket80, SOCKET);
 	addToPoll(socket80);
 	addToAction(action80);
+	return (1);
 }
 
-Server::Server() : _isRunning(true) {}
+void	Server::quit()
+{
+	for (long unsigned int i = 0; i < _A.size(); i++)
+		delete _A[i];
+	_A.clear();
+	_isRunning = false;
+}
+
+Server::Server() {}
 
 Server::~Server()
 {

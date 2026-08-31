@@ -13,11 +13,21 @@
 #include "webserv.hpp"
 #include "Server.hpp"
 
+void handleSignal(int sig)
+{
+    if (sig == SIGINT)
+	{
+		Server::quit();
+	}
+}
+
 int	main()
 {
 	Server	srv;
 
-	srv.init();
+	signal(SIGINT, handleSignal);
+	if (!srv.init())
+		return 1;
 	while (srv._isRunning)
 	{
 		poll(srv._pollFds.data(), srv._pollFds.size(), -1);
@@ -32,6 +42,25 @@ int	main()
 						srv._A[j]->action();
 						if (srv.closeConnection() == srv._pollFds[i].fd)
 						{
+							std::cout << "del" << std::endl;
+							delete srv._A[j];
+							srv._pollFds.erase(srv._pollFds.begin() + i);
+							srv._A.erase(srv._A.begin() + j);
+							srv._closeConnection = -1;
+						}
+					}
+				}
+			}
+			if (srv._pollFds[i].revents & POLLOUT)
+			{
+				for (size_t j = 0; j < srv._A.size(); j++)
+				{
+					if (srv._pollFds[i].fd == srv._A[j]->getFd())
+					{
+						srv._A[j]->action();
+						if (srv.closeConnection() == srv._pollFds[i].fd)
+						{
+							std::cout << "del" << std::endl;
 							delete srv._A[j];
 							srv._pollFds.erase(srv._pollFds.begin() + i);
 							srv._A.erase(srv._A.begin() + j);

@@ -53,12 +53,13 @@ void	Socket::action()
 	Request	*r;
 
 	cfd = accept(_fd, NULL, NULL);
-	fcntl(cfd, F_SETFL, O_NONBLOCK);
-	if (!cfd)
+	if (cfd == -1)
+	{
 		std::cerr << "Error Accept" << std::endl;
+		return ;
+	}
+	fcntl(cfd, F_SETFL, O_NONBLOCK);
 	r = new Request(cfd);
-	if (!r)
-		std::cerr << "Error creating new Request" << std::endl;
 	Server::addToPoll(cfd);
 	Server::addToAction(r);
 }

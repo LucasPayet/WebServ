@@ -17,6 +17,10 @@
 Request::Request(int fd) : _status(READING)
 {
 	_fd = fd;
+	_sBytes = 0;
+	_bodyReceived = 0;
+	_bodyLength = 0;
+	_status = READING;
 	#if DEBUG
 	std::cout << "Request constructor called " << _fd << std::endl;
 	#endif
@@ -51,31 +55,13 @@ Request::~Request()
 	#endif
 }
 
-void	Request::getHeader()
+static void	updatePoll(int fd)
 {
-	char	buffer[4096];
-	ssize_t	headerEnd;
-	ssize_t bodyStart;
-	ssize_t n = recv(_fd, buffer, sizeof(buffer), 0);
-	if (n > 0)
+	for ( unsigned long int i = 0; i < Server::_pollFds.size(); i++)
 	{
-		_request.append(buffer, n);
-		headerEnd = _request.find("\r\n\r\n");
-		if (headerEnd != std::string::npos)
-		{
-			bodyStart = headerEnd + 4;
-			size_t cpos = _request.find("Content-Length: ");
-			size_t rpos = _request.find_first_of("\r\n", cpos);
-			std::string contentLength = _request.substr(cpos + 16, rpos - (cpos + 16));
-			_bodyLength = std::atol(contentLength.c_str());
-			_bodyReceived = _request.size() - bodyStart;
-		}
+		if (fd == Server::_pollFds[i].fd)
+			Server::_pollFds[i].events = POLLOUT;
 	}
-	else if (n == 0)
-	{
-		close(_fd);
-		Server::closeConnection() = _fd;
-	}	
 }
 
 void	Request::getRequest()
@@ -84,27 +70,41 @@ void	Request::getRequest()
 	ssize_t n = recv(_fd, buffer, sizeof(buffer), 0);
 	if (n > 0)
 	{
+	std::cout << "n > 0" << std::endl;
 		_request.append(buffer, n);
-		if (bodyLen < bbody)
+		ssize_t	headerEnd = _request.find("\r\n\r\n");
+		if (static_cast<std::string::size_type>(headerEnd) == std::string::npos)
 		{
 			_status = WRITING;
+			return ;
 		}
-		if (_request.find("\r\n\r\n") != std::string::npos)
+		size_t bodyStart = headerEnd + 4;
+		size_t cPos = _request.find("Content-Length: ");
+		if (cPos != std::string::npos)
 		{
-			size_t cpos = _request.find("Content-Length: ");
-			size_t rpos = _request.find_first_of("\r\n", cpos);
-			std::string contentLength = _request.substr(cpos + 16, rpos - (cpos + 16));
-			std::cout << contentLength << std::endl;
-			bodyLen = std::atoi(contentLength.c_str());
-			bbody += n;
+			std::cout << "in if cPos" << std::endl;
+			size_t cEnd = _request.find_first_of("\r\n", cPos);
+			std::string contentLength = _request.substr(cPos + 16, cEnd - (cPos + 16));
+			_bodyLength = std::atol(contentLength.c_str());
+			_bodyReceived = _request.size() - bodyStart;
 		}
-
+		if (_bodyReceived >= _bodyLength)
+		{
+			_status = WRITING;
+			return ;
+		}
 	}
 	else if (n == 0)
 	{
 		close(_fd);
 		Server::closeConnection() = _fd;
 	}
+	/*
+	else
+	{
+	//max try before closing the connnection
+	}
+	*/
 }
 
 void	Request::handleRequest()
@@ -112,7 +112,9 @@ void	Request::handleRequest()
 	_res = _request;
 	std::cout << _request << std::endl;
 	_status = SENDING;
+	updatePoll(_fd);
 }
+
 void	Request::sendResponce()
 {
 	ssize_t n = send(_fd, _res.c_str() + _sBytes, _res.size() - _sBytes, 0);
@@ -130,9 +132,9 @@ void	Request::action()
 		getRequest();
 	if (_status == WRITING)
 		handleRequest();
-	if (_status == SENDING)
+	else if (_status == SENDING)
 		sendResponce();
-	if (_status == TERMINATED)
+	else if (_status == TERMINATED)
 	{
 		close(_fd);
 		Server::_closeConnection = _fd;
